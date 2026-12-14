@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5ef">
+    <title>AulaRelay | AI Receptionist · Team 7</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="institution"><span class="mark" aria-hidden="true">K</span><span>Karunya Institute of Technology and Sciences</span></div>
+      <span class="team">Conversational AI · Team 7</span>
+    </header>
+    <main>
+      <header class="intro">
+        <p class="eyebrow">AIML MICRO PROJECT</p>
+        <h1>AulaRelay</h1>
+        <p>Ask about the AIML division, check help desk hours, or book a demo visit.</p>
+      </header>
+      <div class="workspace">
+        <section class="voice-panel" aria-labelledby="voice-heading">
+          <div>
+            <h2 id="voice-heading">Voice controls</h2>
+            <label class="audio-setting"><input id="audio" type="checkbox"> Read replies aloud</label>
+          </div>
+          <div class="voice-center">
+            <div class="mic-frame">
+              <button type="button" id="mic" class="mic" aria-label="Use microphone" aria-pressed="false" disabled>
+                <span class="mic-icon" aria-hidden="true"></span>
+              </button>
+            </div>
+            <p id="voice-status" class="voice-status" role="status">Tap to speak</p>
+            <button type="button" id="stop-speech" class="stop-speech" hidden>Stop speaking</button>
+          </div>
+          <div class="voice-note">English (India). Review the text before sending. Your browser may send microphone audio to its speech service.</div>
+        </section>
+        <section class="chat-panel" aria-labelledby="chat-heading">
+          <div class="chat-header">
+            <h2 id="chat-heading">Conversation</h2>
+            <button type="button" id="reset" class="reset" disabled>New conversation</button>
+          </div>
+          <div id="chat" class="chat-log" role="log" aria-label="Conversation messages" aria-live="polite"></div>
+          <div id="suggestions" class="suggestions" aria-label="Suggested messages">
+            <button type="button" data-message="What are the help desk hours?">Help desk hours</button>
+            <button type="button" data-message="Tell me about the AIML division.">About AIML</button>
+            <button type="button" data-message="I'd like to book a demo visit.">Book a demo visit</button>
+          </div>
+          <div class="composer">
+            <p id="message-status" class="message-status" role="status" hidden></p>
+            <form id="message-form">
+              <input id="message" type="text" aria-label="Your message" placeholder="Type a message…" maxlength="500" autocomplete="off" required disabled>
+              <button id="send" type="submit" disabled>Send <span aria-hidden="true">↑</span></button>
+            </form>
+          </div>
+        </section>
+      </div>
+      <footer>Classroom prototype using sample information. Demo bookings do not schedule university appointments.</footer>
+    </main>
+  </body>
+</html>

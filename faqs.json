@@ -1,0 +1,20 @@
+[
+  {
+    "id": "FAQ-01",
+    "title": "AIML division",
+    "patterns": ["\\baiml\\b", "\\bartificial intelligence\\b", "\\bmachine learning\\b", "\\b(?:about|tell me about) (?:the )?(?:department|division)\\b"],
+    "answer": "The sample AIML division entry covers Artificial Intelligence and Machine Learning. You can ask about the demo help desk hours or book a demo visit."
+  },
+  {
+    "id": "FAQ-02",
+    "title": "Demo help desk hours",
+    "patterns": ["\\b(?:hours|working hours|office hours|opening hours)\\b", "\\bwhen (?:are you|is (?:it|the (?:office|desk|department))) open\\b", "\\bwhen (?:does|do) .*\\bopen\\b"],
+    "answer": "The demo help desk is open Monday to Friday, 9 AM to 4 PM India time. Demo visit slots are at 10 AM, 11 AM, 2 PM and 3 PM."
+  },
+  {
+    "id": "FAQ-03",
+    "title": "Staff help",
+    "patterns": ["\\b(?:contact|email|phone number|help desk)\\b"],
+    "answer": "For official information, use the university's published contact channels. This demo has no verified staff contact details."
+  }
+]
