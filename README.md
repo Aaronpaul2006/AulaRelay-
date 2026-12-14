@@ -11,7 +11,20 @@ python -m pip install -r requirements.txt
 python -m uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Open [the local demo](http://127.0.0.1:8000) in a browser that supports speech recognition. To use voice, select the microphone, grant access if prompted, and speak. Review the recognised text before selecting Send. Select Read replies aloud to hear the response. Typed input works if browser speech is unavailable. The browser may send audio to its recognition service and need an internet connection. Use sample phrases in the demo. [MDN Web Speech recognition documentation](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
+Open [the local demo](http://127.0.0.1:8000). The text demo works with the base requirements. To enable offline speech, install the optional dependencies in the project environment.
+
+```powershell
+python -m pip install -r requirements-voice.txt
+```
+
+Stage the models once, then restart AulaRelay. Keep the model directories under the checkout on D:.
+
+| Directory | Files |
+| --- | --- |
+| `models/asr/whisper-base.en/` | From [Sherpa's Whisper base.en model](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/tree/59eea95), download `base.en-encoder.int8.onnx`, `base.en-decoder.int8.onnx` and `base.en-tokens.txt`. |
+| `models/tts/` | Extract [Sherpa's Kokoro v1.0 bundle](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2) here so the `kokoro-multi-lang-v1_0` directory is under `tts`. |
+
+Click the microphone to start recording, speak, then click it again to transcribe. Review the text before selecting Send. For spoken replies, enable **Read replies aloud**. Audio goes to the loopback AulaRelay server for processing and is held in memory for the turn. Both speech models run on CPU and load on first use. Keep the app bound to loopback.
 
 ## Try a conversation
 
@@ -30,6 +43,6 @@ python -m pip install pytest httpx
 python -m pytest -q
 ```
 
-The tests use temporary databases. They check source-tagged FAQ retrieval, unsupported questions, clarification, a real SQLite write after confirmation, a replayed confirmation, conflicting bookings, and session isolation. Test voice separately using a real microphone. Also try microphone denial and stopping playback once with read-aloud enabled.
+The tests use temporary databases. They check source-tagged FAQ retrieval, unsupported questions, clarification, a real SQLite write after confirmation, a replayed confirmation, conflicting bookings, and session isolation. Test voice separately on the target microphone and speakers with the network disconnected. Also try microphone denial and stopping playback once with read-aloud enabled.
 
 With Node.js installed, run `node --test tests/browser-client.test.cjs` to exercise the client’s speech and retry handlers using simulated browser events. This check uses neither a microphone nor a browser speech service.

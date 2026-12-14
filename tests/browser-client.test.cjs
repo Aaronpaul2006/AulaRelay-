@@ -30,53 +30,83 @@ class Element {
   focus() {}
 }
 
-async function setup(respond) {
+async function setup(respond, { denyMic = false } = {}) {
   const ids = ["chat", "suggestions", "message-form", "message", "send", "reset", "message-status", "mic", "voice-status", "audio", "stop-speech"];
   const elements = Object.fromEntries(ids.map((id) => [id, new Element()]));
   elements.message.maxLength = 500;
   const requests = [];
   const speakCalls = [];
-  const session = { session_id: randomUUID(), reply: "Welcome to the demo" };
-  let recognition;
-  class SpeechRecognition {
-    start() { recognition = this; }
-    stop() { this.onend(); }
-    abort() { this.onend(); }
+  const session = { session_id: randomUUID(), reply: "Welcome to the demo", local_voice: true };
+  const track = { stopped: false, stop() { this.stopped = true; } };
+  class MediaRecorder {
+    state = "inactive";
+    start() { this.state = "recording"; }
+    stop() {
+      this.state = "inactive";
+      this.ondataavailable({ data: new Blob(["samples"], { type: "audio/webm" }) });
+      this.onstop();
+    }
   }
-  class SpeechSynthesisUtterance {
-    constructor(text) { this.text = text; }
+  class AudioContext {
+    async decodeAudioData() { return { duration: 0.1 }; }
+    async close() {}
+  }
+  class OfflineAudioContext {
+    createBufferSource() { return { connect() {}, start() {} }; }
+    async startRendering() { return { getChannelData: () => new Float32Array(1600) }; }
+  }
+  class Audio {
+    async play() { speakCalls.push(this); }
+    pause() { this.paused = true; }
   }
   runInNewContext(script, {
     document: {
       getElementById: (id) => elements[id],
       createElement: () => new Element(),
     },
-    window: {
-      SpeechRecognition,
-      speechSynthesis: { cancel() {}, getVoices: () => [], speak: (utterance) => speakCalls.push(utterance.text) },
+    window: { MediaRecorder, AudioContext },
+    navigator: {
+      mediaDevices: {
+        async getUserMedia() {
+          if (denyMic) throw new Error("NotAllowedError");
+          return { getTracks: () => [track] };
+        },
+      },
     },
-    SpeechSynthesisUtterance,
+    MediaRecorder, AudioContext, OfflineAudioContext, Audio,
+    AbortController, Blob, URL, setTimeout, clearTimeout,
     AbortSignal,
     crypto: { randomUUID },
     fetch: async (url, options) => {
-      const request = options.body ? JSON.parse(options.body) : null;
       if (url === "/api/sessions") return { ok: true, json: async () => session };
+      if (url === "/api/voice/transcribe") {
+        assert.equal(options.headers["Content-Type"], "audio/wav");
+        assert.equal(new DataView(options.body).getUint32(24, true), 16000);
+        return { ok: true, json: async () => ({ text: "hours please" }) };
+      }
+      const request = JSON.parse(options.body);
+      if (url === "/api/voice/speak") {
+        assert.equal(request.text, "Demo hours");
+        return { ok: true, blob: async () => new Blob(["wav"]) };
+      }
       requests.push(request);
       const result = respond(requests.length);
       return { ok: true, json: async () => result };
     },
   });
   await settle();
-  return { elements, requests, speakCalls, recognition: () => recognition };
+  return { elements, requests, speakCalls, track };
 }
 
 test("speech fills the composer for review and a submitted turn can be spoken", async () => {
-  const { elements, requests, speakCalls, recognition } = await setup(() => ({ reply: "Demo hours", intent: "faq" }));
+  const { elements, requests, speakCalls, track } = await setup(() => ({ reply: "Demo hours", intent: "faq" }));
   assert.equal(elements.mic.disabled, false);
   elements.mic.trigger("click");
-  assert.equal(recognition().lang, "en-IN");
-  recognition().onresult({ results: [[{ transcript: "hours please" }]] });
-  recognition().onend();
+  await settle();
+  assert.equal(elements.mic.attributes["aria-pressed"], "true");
+  elements.mic.trigger("click");
+  await settle();
+  assert.equal(track.stopped, true);
   assert.equal(elements.message.value, "hours please");
   assert.equal(requests.length, 0);
   elements.audio.checked = true;
@@ -84,20 +114,20 @@ test("speech fills the composer for review and a submitted turn can be spoken", 
   elements["message-form"].trigger("submit");
   await settle();
   assert.equal(requests[0].text, "What are the demo hours?");
-  assert.deepEqual(speakCalls, ["Demo hours"]);
+  assert.equal(speakCalls.length, 1);
   assert.equal(elements["stop-speech"].hidden, false);
   elements["stop-speech"].trigger("click");
   assert.equal(elements["stop-speech"].hidden, true);
+  assert.equal(speakCalls[0].paused, true);
 });
 
 test("microphone denial leaves typing enabled and retry preserves the turn ID", async () => {
-  const { elements, requests, recognition } = await setup((attempt) => {
+  const { elements, requests } = await setup((attempt) => {
     if (attempt === 1) throw new Error("Simulated lost response");
     return { reply: "Offer awaiting confirmation", intent: "confirmation_requested" };
-  });
+  }, { denyMic: true });
   elements.mic.trigger("click");
-  recognition().onerror({ error: "not-allowed" });
-  recognition().onend();
+  await settle();
   assert.match(elements["voice-status"].textContent, /You can type/);
   assert.equal(elements.message.disabled, false);
   elements.message.value = "Book a visit tomorrow at 10 AM";

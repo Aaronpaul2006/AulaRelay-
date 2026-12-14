@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
+from local_voice import LocalVoice, voice_routes
+
 
 ROOT = Path(__file__).resolve().parent
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
@@ -206,12 +208,15 @@ def respond(session, raw_text, store, now):
     return reply(f"A demo visit is available on {slot_description(session.day, session.slot)}. Say confirm to book it, or tell me a different date or time.", "confirmation_requested", awaiting_confirmation=True)
 
 
-def create_app(db_path=None, clock=None):
+def create_app(db_path=None, clock=None, voice=None):
+    if voice is None:
+        voice = LocalVoice(ROOT / "models")
     store = BookingStore(db_path or ROOT / "data" / "appointments.sqlite3")
     now = clock or (lambda: datetime.now(IST))
     sessions = {}
     session_lock = Lock()
     application = FastAPI(title="AulaRelay AI Receptionist Demo")
+    application.include_router(voice_routes(voice))
     application.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
     @application.get("/", include_in_schema=False)
@@ -229,7 +234,7 @@ def create_app(db_path=None, clock=None):
                 raise HTTPException(503, "The demo is busy. Try again later.")
             session_id = UUID(bytes=secrets.token_bytes(16), version=4)
             sessions[session_id] = Session(last_seen=timestamp)
-        return {"session_id": session_id, "reply": WELCOME}
+        return {"session_id": session_id, "reply": WELCOME, "local_voice": voice.ready}
 
     @application.post("/api/turn")
     def take_turn(turn: TurnInput):
